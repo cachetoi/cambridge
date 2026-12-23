@@ -1,6 +1,8 @@
 """CAMBridge experimental Fusion add-in. Uses only the documented public API."""
 import json
 import traceback
+import importlib.util
+import threading
 from pathlib import Path
 import adsk.core
 
@@ -43,9 +45,36 @@ def _candidates(workspace, names):
 class PaletteHandler(adsk.core.HTMLEventHandler):
     def __init__(self):
         super().__init__()
+        self.update_state = {"state": "idle", "message": "Update status has not been checked."}
+        self.update_lock = threading.Lock()
+
+    def check_update(self, force=False):
+        # Network work runs off the Fusion UI thread; no adsk calls in this worker.
+        with self.update_lock:
+            if self.update_state["state"] == "idle" or (force and self.update_state["state"] != "checking"):
+                self.update_state = {"state": "checking", "message": "Checking GitHub Releases…"}
+                threading.Thread(target=self._fetch_update, daemon=True).start()
+            return dict(self.update_state)
+
+    def _fetch_update(self):
+        try:
+            spec = importlib.util.spec_from_file_location("cambridge_release_updater", ROOT / "update.py")
+            module = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(module)
+            state = module.latest_release(module.installed_version(ROOT))
+            # UI only receives the status and version, never arbitrary asset URLs.
+            result = {k: state[k] for k in ("state", "message", "version") if k in state}
+        except Exception:
+            result = {"state": "error", "message": "Unable to check releases. Retry or visit GitHub Releases. CAMBridge remains usable."}
+        with self.update_lock:
+            self.update_state = result
+
     def notify(self, args):
         event = adsk.core.HTMLEventArgs.cast(args)
         try:
+            if event.action in ('updateStatus', 'checkUpdate'):
+                event.returnData = json.dumps(self.check_update(event.action == 'checkUpdate'))
+                return
             if event.action != 'launch':
                 event.returnData = _message(False, 'Unsupported action.')
                 return
