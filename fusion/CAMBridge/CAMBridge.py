@@ -5,17 +5,10 @@ from pathlib import Path
 import adsk.core
 
 ROOT = Path(__file__).resolve().parent
-PALETTE_ID = 'cambridge.palette.v1'
-TAB_ID = 'cambridge.tab.v1'
-PANEL_ID = 'cambridge.panel.v1'
-BUTTON_ID = 'cambridge.open.v1'
+PALETTE_ID = 'CAMBridgePaletteV101'
 _handlers = []
 _ui = None
 _palette = None
-_tab = None
-_panel = None
-_control = None
-_definition = None
 
 def _message(ok, message):
     return json.dumps({'ok': ok, 'message': message})
@@ -91,40 +84,22 @@ def show_palette():
             pass
     _palette.isVisible = True
 
-class OpenHandler(adsk.core.CommandCreatedEventHandler):
-    def __init__(self):
-        super().__init__()
-    def notify(self, args):
-        show_palette()
 
 def run(context):
-    global _ui, _tab, _panel, _control, _definition
+    global _ui
     _ui = adsk.core.Application.get().userInterface
     try:
-        ws = _ui.workspaces.itemById('CAMEnvironment')
-        if not ws:
-            raise RuntimeError('Manufacture workspace unavailable.')
-        _tab = ws.toolbarTabs.itemById(TAB_ID) or ws.toolbarTabs.add(TAB_ID, 'CAMBridge')
-        _panel = _tab.toolbarPanels.itemById(PANEL_ID) or _tab.toolbarPanels.add(PANEL_ID, 'Companion')
-        _definition = _ui.commandDefinitions.itemById(BUTTON_ID) or _ui.commandDefinitions.addButtonDefinition(BUTTON_ID, 'Open CAMBridge', 'Open the workflow translator.')
-        handler = OpenHandler()
-        _definition.commandCreated.add(handler)
-        _handlers.append(handler)
-        _control = _panel.controls.itemById(BUTTON_ID) or _panel.controls.addCommand(_definition)
-        _control.isPromoted = True
-        # Do not change active workspaces automatically.
-        if _ui.activeWorkspace and _ui.activeWorkspace.id == 'CAMEnvironment':
-            show_palette()
+        show_palette()
     except Exception:
-        _ui.messageBox('CAMBridge could not start.\n' + traceback.format_exc())
+        error = traceback.format_exc()
+        stop(context)
+        _ui.messageBox('CAMBridge palette could not open.\n' + error)
 
 def stop(context):
-    global _palette, _tab, _panel, _control, _definition
-    for item in (_palette, _control, _definition, _panel, _tab):
-        try:
-            if item and item.isValid:
-                item.deleteMe()
-        except Exception:
-            pass
-    _handlers.clear()
-    _palette = _tab = _panel = _control = _definition = None
+    global _palette
+    try:
+        if _palette and _palette.isValid:
+            _palette.deleteMe()
+    finally:
+        _handlers.clear()
+        _palette = None
