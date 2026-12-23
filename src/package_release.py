@@ -4,6 +4,7 @@ import hashlib
 import importlib.util
 from pathlib import Path
 import zipfile
+from windows_setup import package_windows
 
 ROOT = Path(__file__).resolve().parents[1]
 NATIVE = ROOT / "fusion/CAMBridge"
@@ -27,6 +28,7 @@ def package(output, tag):
     digest = hashlib.sha256(data).hexdigest()
     update.validate_package(data, digest, v)
     Path(str(archive) + ".sha256").write_text(digest + "  " + archive.name + "\n", encoding="ascii")
+    print(package_windows(output, v, {name: (NATIVE / name).read_bytes() for name in update.FILES}))
     print(archive)
     return archive
 

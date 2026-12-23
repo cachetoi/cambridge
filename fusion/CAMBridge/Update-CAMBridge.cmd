@@ -12,7 +12,10 @@ if not errorlevel 1 (
     python "%~dp0update.py" %*
     goto done
 )
-echo Python 3 not found. Use the verified release ZIP manual installation instructions.
+echo Python 3 not found. Download and extract the Windows setup ZIP from:
+echo https://github.com/cachetoi/cambridge/releases/latest
+echo Then double-click Install-CAMBridge.cmd.
+start "" "https://github.com/cachetoi/cambridge/releases/latest"
 :done
 set "RESULT=%ERRORLEVEL%"
 popd

@@ -5,7 +5,7 @@
   "description": {
     "": "Independent CAM workflow translation companion"
   },
-  "version": "0.1.1",
+  "version": "0.1.2",
   "runOnStartup": false,
   "supportedOS": "windows|mac",
   "editEnabled": true

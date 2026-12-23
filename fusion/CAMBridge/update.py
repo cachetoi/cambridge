@@ -105,7 +105,7 @@ def latest_release(current, get=fetch):
         raise ValueError("Unexpected GitHub asset digest.")
     return {"state": "available", "version": v, "name": name,
             "zip_url": base + name, "hash_url": base + name + ".sha256",
-            "digest": digest, "message": "CAMBridge " + v + " is available. Close Fusion and run Update-CAMBridge.cmd to review and install."}
+            "digest": digest, "message": "CAMBridge " + v + " is available. Close Fusion, then open the newest Windows setup ZIP from GitHub Releases or run Update-CAMBridge.cmd."}
 
 def parse_checksum(raw, filename):
     value = raw.decode("ascii").strip().split()
